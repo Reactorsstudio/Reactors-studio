@@ -22,10 +22,10 @@
       var h = document.createElement('h3'); h.textContent = b.plan_label; d.appendChild(h);
       var pill = document.createElement('span'); pill.className = 'pill ' + b.status; pill.textContent = STATUS[b.status] || b.status; d.appendChild(pill);
       var dl = document.createElement('dl'); dl.className = 'summary';
-      [['Term starts', 'Wednesday 6 January 2027'], ['Time', 'Wednesday evenings, 7:00 to 9:30pm'], ['Place', 'York Street Methodist Church, 25 York Street, Broadstairs CT10 1PS'],
+      [['Term starts', 'Wednesday 6 January 2027'], ['Time', 'Wednesday evenings, 7:00 to 9:30pm'], ['Place', 'York Street Methodist Church\n25 York Street, Broadstairs CT10 1PS'],
         [b.status === 'cancelled' ? 'Cancelled' : 'Booked', fmt(b.status === 'cancelled' ? b.cancelled_at : (b.paid_at || b.created_at))]].forEach(function (r) {
         var dt = document.createElement('dt'); dt.textContent = r[0];
-        var dd = document.createElement('dd'); dd.textContent = r[1];
+        var dd = document.createElement('dd'); dd.style.whiteSpace = 'pre-line'; dd.textContent = r[1];
         dl.appendChild(dt); dl.appendChild(dd);
       });
       d.appendChild(dl); box.appendChild(d);
