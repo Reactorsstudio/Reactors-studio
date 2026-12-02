@@ -1,6 +1,6 @@
 # RE:ACTORS STUDIO booking app
 
-A website where people can read about your classes, ask questions, book and pay (£95 a month or £295 a term) through Stripe, and log in to see their booking. You get a private admin page listing every booking and question, plus an email for each one.
+A website where people can read about your classes, ask questions, book and pay (£105 a month or £295 a term) through Stripe, and log in to see their booking. You get a private admin page listing every booking and question, plus an email for each one.
 
 It has no add-on packages. It only needs Node 22.13 or newer and a place to keep one small database file.
 
@@ -55,7 +55,7 @@ You need accounts with GitHub, Render and Stripe. Allow about an hour the first 
 4. Go to **Settings > Billing > Customer portal**, switch it on, and allow customers to **cancel subscriptions** and update payment methods. This powers the "Manage payments and subscription" button.
 5. Redeploy on Render after changing variables.
 
-Your two existing Payment Links are not used by this app. The app creates its own checkout pages at £95 a month and £295.
+Your two existing Payment Links are not used by this app. The app creates its own checkout pages at £105 a month and £295.
 
 ### 4. Set up email (Gmail)
 1. In your Google account, turn on 2-step verification.

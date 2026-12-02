@@ -116,7 +116,7 @@ async function t(name, fn) { await fn(); passed++; console.log('  ok  ' + name);
     const c = stripeCalls.at(-1); const p = c.params;
     assert.equal(c.auth, 'Bearer sk_test_x');
     assert.equal(p.get('mode'), 'subscription');
-    assert.equal(p.get('line_items[0][price_data][unit_amount]'), '9500');
+    assert.equal(p.get('line_items[0][price_data][unit_amount]'), '10500');
     assert.equal(p.get('line_items[0][price_data][currency]'), 'gbp');
     assert.equal(p.get('line_items[0][price_data][recurring][interval]'), 'month');
     assert.equal(p.get('customer_email'), 'ben@example.com');

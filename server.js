@@ -27,7 +27,7 @@ if (!SECRET) {
 if (PROD && ADMIN_PASSWORD.length < 12) console.warn('Warning: ADMIN_PASSWORD is missing or short. The admin page is disabled until it is at least 12 characters.');
 
 const PLANS = {
-  monthly: { label: 'Monthly subscription (£95 per month)', pence: 9500 },
+  monthly: { label: 'Monthly subscription (£105 per month)', pence: 10500 },
   term: { label: 'Full term payment (£295 for 10 weeks)', pence: 29500 }
 };
 const EXPERIENCE = [
