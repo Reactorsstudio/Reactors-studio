@@ -128,7 +128,7 @@ async function emailBookingConfirmed(student, booking) {
     subject: 'Your place at RE:ACTORS STUDIO is confirmed',
     text: `Hello ${student.name},\n\nThank you for booking. Your place is confirmed.\n\n` +
       `Plan: ${plan.label}\nTerm starts: ${TERM_LABEL}\nTime: Wednesday evenings, 7:00 to 9:30pm\n` +
-      `Place: York Street Methodist Church, 25 York Street, Broadstairs CT10 1PS\n\n` +
+      `Place: York Street Methodist Church\n25 York Street, Broadstairs CT10 1PS\n\n` +
       `You can view your booking, and manage your payments, any time at ${BASE_URL}/account\n` +
       `Our booking, cancellation and refund policies are at ${BASE_URL}/#policy\n\n` +
       `If you have any questions, just reply to this email.\n${SIGN_OFF}`
