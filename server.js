@@ -29,7 +29,7 @@ if (PROD && ADMIN_PASSWORD.length < 12) console.warn('Warning: ADMIN_PASSWORD is
 const PLANS = {
   monthly: { label: 'Monthly subscription (£105 per month)', pence: 10500 },
   term: { label: 'Full term payment (£295 for 10 weeks)', pence: 29500 },
-  founder: { label: 'Founder Fee (£40 for your first 4 weeks)', pence: 4000 }
+  founder: { label: 'Founder Fee (£40 for the first 4 weeks, 6 to 27 January 2027)', pence: 4000 }
 };
 // Founder Fee is on sale up to the end of 27 January 2027, UK time (GMT in January).
 const FOUNDER_CLOSES = Date.parse('2027-01-28T00:00:00Z');
@@ -135,7 +135,7 @@ async function emailBookingConfirmed(student, booking) {
     text: `Hello ${student.name},\n\nThank you for booking. Your place is confirmed.\n\n` +
       `Plan: ${plan.label}\nTerm starts: ${TERM_LABEL}\nTime: Wednesday evenings, 7:00 to 9:30pm\n` +
       `Place: York Street Methodist Church\n25 York Street, Broadstairs CT10 1PS\n\n` +
-      (booking.plan === 'founder' ? 'Your Founder Fee is a single payment that covers your first 4 weeks. Nothing more is taken automatically. To carry on after that, choose a monthly or term payment.\n\n' : '') +
+      (booking.plan === 'founder' ? 'Your Founder Fee is a single payment that covers the first 4 weeks of term: the classes on 6, 13, 20 and 27 January 2027. Nothing more is taken automatically. To carry on from 3 February, choose a monthly or term payment.\n\n' : '') +
       `You can view your booking, and manage your payments, any time at ${BASE_URL}/account\n` +
       `Our booking, cancellation and refund policies are at ${BASE_URL}/#policy\n\n` +
       `If you have any questions, just reply to this email.\n${SIGN_OFF}`
@@ -229,7 +229,7 @@ route('POST', '/api/checkout', async (req, res) => {
   const productName = {
     monthly: 'RE:ACTORS STUDIO monthly subscription',
     term: `RE:ACTORS STUDIO 10 week term, starts ${TERM_LABEL}`,
-    founder: `RE:ACTORS STUDIO Founder Fee, first 4 weeks, term starts ${TERM_LABEL}`
+    founder: `RE:ACTORS STUDIO Founder Fee, first 4 weeks of term (6 to 27 January 2027)`
   }[b.plan];
   const params = {
     mode: monthly ? 'subscription' : 'payment',
