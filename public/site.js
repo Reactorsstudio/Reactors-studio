@@ -22,6 +22,14 @@
   });
 
   fetch('/api/places').then(function (r) { return r.json(); }).then(function (d) {
+    if (d.founder_open === false) {
+      var card = $('plan-founder'), faq = $('faq-founder');
+      if (card) {
+        if (card.querySelector('input').checked) document.querySelector('input[name="plan"][value="monthly"]').checked = true;
+        card.remove();
+      }
+      if (faq) faq.remove();
+    }
     var n = $('places-note');
     if (!n) return;
     if (d.left <= 0) n.textContent = 'This term is full. Email us to join the waiting list.';

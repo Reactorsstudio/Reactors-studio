@@ -259,6 +259,22 @@ async function t(name, fn) { await fn(); passed++; console.log('  ok  ' + name);
     assert.equal((await call('GET', '/api/admin/data', null, cardOf(admin.setCookie))).data.taken, 2);
   });
 
+  await t('founder fee closes at the end of 27 January 2027', async () => {
+    const realNow = Date.now;
+    const body = { name: 'Gus Late', email: 'gus@example.com', plan: 'founder', agree: true };
+    db.prepare("UPDATE bookings SET status = 'refunded'").run();
+    try {
+      Date.now = () => Date.parse('2027-01-27T23:59:00Z');
+      assert.equal((await call('GET', '/api/places')).data.founder_open, true);
+      assert.equal((await call('POST', '/api/checkout', body)).status, 200);
+      Date.now = () => Date.parse('2027-01-28T00:00:00Z');
+      assert.equal((await call('GET', '/api/places')).data.founder_open, false);
+      const r = await call('POST', '/api/checkout', body);
+      assert.equal(r.status, 410); assert.match(r.data.error, /closed on 27 January/);
+      assert.equal((await call('POST', '/api/checkout', { ...body, plan: 'term' })).status, 200);
+    } finally { Date.now = realNow; }
+  });
+
   console.log(`\n${passed} test groups passed`);
   process.exit(0);
 })().catch((e) => { console.error('\nFAILED:', e); process.exit(1); });
