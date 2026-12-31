@@ -31,8 +31,8 @@ const PLANS = {
   term: { label: 'Full term payment (£295 for 10 weeks)', pence: 29500 },
   founder: { label: 'Founder Fee (£40 for the first 4 weeks, 6 to 27 January 2027)', pence: 4000 }
 };
-// Founder Fee is on sale up to the end of 27 January 2027, UK time (GMT in January).
-const FOUNDER_CLOSES = Date.parse('2027-01-28T00:00:00Z');
+// Founder Fee is on sale up to the end of 6 January 2027, UK time (GMT in January).
+const FOUNDER_CLOSES = Date.parse('2027-01-07T00:00:00Z');
 const founderOpen = () => Date.now() < FOUNDER_CLOSES;
 const EXPERIENCE = [
   'No experience, brand new to it',
@@ -210,7 +210,7 @@ route('POST', '/api/checkout', async (req, res) => {
   if (name.length < 2) return json(res, 400, { error: 'Enter your full name.' });
   if (!validEmail(email)) return json(res, 400, { error: 'Enter a valid email address.' });
   if (!plan) return json(res, 400, { error: 'Choose a payment option.' });
-  if (b.plan === 'founder' && !founderOpen()) return json(res, 410, { error: 'The Founder Fee closed on 27 January. Please choose a monthly or term payment.' });
+  if (b.plan === 'founder' && !founderOpen()) return json(res, 410, { error: 'The Founder Fee closed on 6 January. Please choose a monthly or term payment.' });
   if (b.agree !== true) return json(res, 400, { error: 'Tick the box to confirm you have read the booking and refund policy.' });
   if (placesTaken() >= MAX_PLACES && !(b.plan !== 'founder' && founderHasPlace(email))) return json(res, 409, { error: 'Sorry, this term is full. Email us to join the waiting list.' });
 
