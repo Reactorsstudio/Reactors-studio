@@ -18,7 +18,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const TERM = process.env.TERM_START || '2027-01-06';
 const TERM_LABEL = 'Wednesday 6 January 2027';
 const MAX_PLACES = Number(process.env.MAX_PLACES) || 20;
-const POLICY_VERSION = '2026-11';
+const POLICY_VERSION = '2026-12';
 let SECRET = process.env.SESSION_SECRET || '';
 if (!SECRET) {
   if (PROD) { console.error('SESSION_SECRET must be set in production.'); process.exit(1); }
@@ -28,7 +28,8 @@ if (PROD && ADMIN_PASSWORD.length < 12) console.warn('Warning: ADMIN_PASSWORD is
 
 const PLANS = {
   monthly: { label: 'Monthly subscription (£105 per month)', pence: 10500 },
-  term: { label: 'Full term payment (£295 for 10 weeks)', pence: 29500 }
+  term: { label: 'Full term payment (£295 for 10 weeks)', pence: 29500 },
+  founder: { label: 'Founder Fee (£40 for your first 4 weeks)', pence: 4000 }
 };
 const EXPERIENCE = [
   'No experience, brand new to it',
@@ -115,7 +116,9 @@ function clientIp(req) {
 }
 
 // ---------- data ----------
-const placesTaken = () => db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE term = ? AND status = 'paid'").get(TERM).n;
+// Counts people, not payments: a founder who later pays for the term still uses one place.
+const placesTaken = () => db.prepare("SELECT COUNT(DISTINCT student_id) AS n FROM bookings WHERE term = ? AND status = 'paid'").get(TERM).n;
+const founderHasPlace = (email) => Boolean(db.prepare("SELECT 1 FROM bookings b JOIN students s ON s.id = b.student_id WHERE s.email = ? AND b.term = ? AND b.plan = 'founder' AND b.status = 'paid'").get(email, TERM));
 
 // ---------- emails ----------
 const SIGN_OFF = '\nRE:ACTORS STUDIO\nAct. Connect. Evolve.\nTel: 07939 208234\nreactorshq@gmail.com';
@@ -129,6 +132,7 @@ async function emailBookingConfirmed(student, booking) {
     text: `Hello ${student.name},\n\nThank you for booking. Your place is confirmed.\n\n` +
       `Plan: ${plan.label}\nTerm starts: ${TERM_LABEL}\nTime: Wednesday evenings, 7:00 to 9:30pm\n` +
       `Place: York Street Methodist Church\n25 York Street, Broadstairs CT10 1PS\n\n` +
+      (booking.plan === 'founder' ? 'Your Founder Fee is a single payment that covers your first 4 weeks. Nothing more is taken automatically. To carry on after that, choose a monthly or term payment.\n\n' : '') +
       `You can view your booking, and manage your payments, any time at ${BASE_URL}/account\n` +
       `Our booking, cancellation and refund policies are at ${BASE_URL}/#policy\n\n` +
       `If you have any questions, just reply to this email.\n${SIGN_OFF}`
@@ -204,7 +208,7 @@ route('POST', '/api/checkout', async (req, res) => {
   if (!validEmail(email)) return json(res, 400, { error: 'Enter a valid email address.' });
   if (!plan) return json(res, 400, { error: 'Choose a payment option.' });
   if (b.agree !== true) return json(res, 400, { error: 'Tick the box to confirm you have read the booking and refund policy.' });
-  if (placesTaken() >= MAX_PLACES) return json(res, 409, { error: 'Sorry, this term is full. Email us to join the waiting list.' });
+  if (placesTaken() >= MAX_PLACES && !(b.plan !== 'founder' && founderHasPlace(email))) return json(res, 409, { error: 'Sorry, this term is full. Email us to join the waiting list.' });
 
   const existing = db.prepare('SELECT * FROM students WHERE email = ?').get(email);
   let studentId;
@@ -218,6 +222,11 @@ route('POST', '/api/checkout', async (req, res) => {
     .run(studentId, TERM, b.plan, plan.pence, experience, 'pending', now(), POLICY_VERSION, now()).lastInsertRowid);
 
   const monthly = b.plan === 'monthly';
+  const productName = {
+    monthly: 'RE:ACTORS STUDIO monthly subscription',
+    term: `RE:ACTORS STUDIO 10 week term, starts ${TERM_LABEL}`,
+    founder: `RE:ACTORS STUDIO Founder Fee, first 4 weeks, term starts ${TERM_LABEL}`
+  }[b.plan];
   const params = {
     mode: monthly ? 'subscription' : 'payment',
     client_reference_id: String(bookingId),
@@ -227,7 +236,7 @@ route('POST', '/api/checkout', async (req, res) => {
       price_data: {
         currency: 'gbp',
         unit_amount: plan.pence,
-        product_data: { name: monthly ? 'RE:ACTORS STUDIO monthly subscription' : `RE:ACTORS STUDIO 10 week term, starts ${TERM_LABEL}` },
+        product_data: { name: productName },
         ...(monthly ? { recurring: { interval: 'month' } } : {})
       }
     }],

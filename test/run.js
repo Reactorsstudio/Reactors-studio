@@ -124,7 +124,7 @@ async function t(name, fn) { await fn(); passed++; console.log('  ok  ' + name);
     assert.equal(monthlyBooking.status, 'pending');
     assert.equal(p.get('metadata[booking_id]'), String(monthlyBooking.id));
     assert.equal(p.get('subscription_data[metadata][booking_id]'), String(monthlyBooking.id));
-    assert.equal(monthlyBooking.policy_version, '2026-11');
+    assert.equal(monthlyBooking.policy_version, '2026-12');
   });
 
   await t('webhook rejects bad signatures', async () => {
@@ -230,6 +230,33 @@ async function t(name, fn) { await fn(); passed++; console.log('  ok  ' + name);
     assert.equal((await call('POST', '/api/admin/booking-status', { id, status: 'hacked' }, cookie)).status, 400);
     assert.equal((await call('POST', '/api/admin/enquiry-handled', { id: 1, handled: true }, cookie)).status, 200);
     assert.equal(db.prepare('SELECT handled FROM enquiries').get().handled, 1);
+  });
+
+  await t('founder fee is a single £40 payment and uses one place per person', async () => {
+    mails.length = 0;
+    const book = (name, email, plan) => call('POST', '/api/checkout', { name, email, plan, agree: true });
+    const pay = async (evt) => {
+      const id = stripeCalls.at(-1).params.get('metadata[booking_id]');
+      await webhook({ id: evt, type: 'checkout.session.completed', data: { object: { id: 'cs_' + evt, payment_status: 'paid', customer: 'cus_' + evt, metadata: { booking_id: id } } } });
+    };
+    assert.equal((await call('GET', '/api/places')).data.left, 2);
+    assert.equal((await book('Eve Founder', 'eve@example.com', 'founder')).status, 200);
+    const p = stripeCalls.at(-1).params;
+    assert.equal(p.get('mode'), 'payment');
+    assert.equal(p.get('line_items[0][price_data][unit_amount]'), '4000');
+    assert.equal(p.get('line_items[0][price_data][recurring][interval]'), null);
+    assert.match(p.get('line_items[0][price_data][product_data][name]'), /Founder Fee/);
+    await pay('evt_f1'); await wait(300);
+    assert.ok(mails.find((m) => m.to === 'eve@example.com' && /Founder Fee/.test(m.text) && /first 4 weeks/.test(m.text)));
+    assert.equal((await call('GET', '/api/places')).data.left, 1);
+    await book('Fay Founder', 'fay@example.com', 'founder'); await pay('evt_f2');
+    assert.equal((await call('GET', '/api/places')).data.left, 0);
+    assert.equal((await book('Dan Late', 'dan@example.com', 'founder')).status, 409);
+    assert.equal((await book('Eve Founder', 'eve@example.com', 'term')).status, 200); // founders can carry on when full
+    await pay('evt_f3');
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM bookings WHERE status = 'paid'").get().n, 3);
+    const admin = await call('POST', '/api/admin/login', { password: 'correct horse battery staple' });
+    assert.equal((await call('GET', '/api/admin/data', null, cardOf(admin.setCookie))).data.taken, 2);
   });
 
   console.log(`\n${passed} test groups passed`);
