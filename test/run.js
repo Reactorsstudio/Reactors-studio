@@ -84,6 +84,14 @@ async function t(name, fn) { await fn(); passed++; console.log('  ok  ' + name);
     assert.match((await call('GET', '/')).headers.get('content-security-policy'), /script-src 'self'/);
   });
 
+  await t('sender name with a colon is quoted so the From header is valid', async () => {
+    const { buildMessage } = require('../lib/mail');
+    const from = (f) => buildMessage({ from: f, to: 'a@b.co', subject: 's', text: 't' }).split('\r\n')[0];
+    assert.equal(from('RE:ACTORS STUDIO <x@gmail.com>'), 'From: "RE:ACTORS STUDIO" <x@gmail.com>');
+    assert.equal(from('"RE:ACTORS STUDIO" <x@gmail.com>'), 'From: "RE:ACTORS STUDIO" <x@gmail.com>');
+    assert.equal(from('x@gmail.com'), 'From: x@gmail.com');
+  });
+
   await t('rejects cross-origin posts', async () => {
     const r = await call('POST', '/api/enquiry', { email: 'a@b.co', question: 'x' }, null, { Origin: 'https://evil.example' });
     assert.equal(r.status, 403);
