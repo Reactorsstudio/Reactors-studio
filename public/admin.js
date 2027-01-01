@@ -33,7 +33,20 @@
       sel.addEventListener('change', function () {
         api('/api/admin/booking-status', { id: b.id, status: sel.value }).then(load).catch(function (e) { $('d-err').textContent = e.message; });
       });
-      c3.appendChild(sel); r.appendChild(c3);
+      c3.appendChild(sel);
+      if (b.status === 'paid') {
+        var again = el('button', 'Resend confirmation', 'mini'); again.type = 'button';
+        again.style.display = 'block'; again.style.marginTop = '0.5rem';
+        again.setAttribute('aria-label', 'Resend confirmation to ' + b.name);
+        again.addEventListener('click', function () {
+          var btn = this;
+          $('d-err').textContent = ''; btn.disabled = true; btn.textContent = 'Sending...';
+          api('/api/admin/resend-confirmation', { id: b.id }).then(function () { btn.textContent = 'Sent'; })
+            .catch(function (e) { btn.disabled = false; btn.textContent = 'Not sent, try again'; $('d-err').textContent = e.message; });
+        });
+        c3.appendChild(again);
+      }
+      r.appendChild(c3);
       var c4 = el('td', fmt(b.created_at)); if (b.paid_at) c4.appendChild(el('small', 'Paid ' + fmt(b.paid_at))); r.appendChild(c4);
       r.appendChild(el('td', b.experience));
       body.appendChild(r);

@@ -126,9 +126,9 @@ const founderHasPlace = (email) => Boolean(db.prepare("SELECT 1 FROM bookings b 
 // ---------- emails ----------
 const SIGN_OFF = '\nRE:ACTORS STUDIO\nAct. Connect. Evolve.\nTel: 07939 208234\nreactorshq@gmail.com';
 
-async function emailBookingConfirmed(student, booking) {
+function emailStudentConfirmation(student, booking) {
   const plan = PLANS[booking.plan];
-  await sendMail({
+  return sendMail({
     to: student.email,
     replyTo: STUDIO_EMAIL,
     subject: 'Your place at RE:ACTORS STUDIO is confirmed',
@@ -140,6 +140,10 @@ async function emailBookingConfirmed(student, booking) {
       `Our booking, cancellation and refund policies are at ${BASE_URL}/#policy\n\n` +
       `If you have any questions, just reply to this email.\n${SIGN_OFF}`
   });
+}
+async function emailBookingConfirmed(student, booking) {
+  const plan = PLANS[booking.plan];
+  await emailStudentConfirmation(student, booking);
   await sendMail({
     to: STUDIO_EMAIL,
     replyTo: student.email,
@@ -364,6 +368,16 @@ route('GET', '/api/admin/data', async (req, res) => {
     bookings: adminRows(),
     enquiries: db.prepare('SELECT * FROM enquiries ORDER BY id DESC LIMIT 500').all()
   });
+});
+route('POST', '/api/admin/resend-confirmation', async (req, res) => {
+  if (!adminOk(req)) return json(res, 401, { error: 'Not signed in' });
+  const b = await readJson(req);
+  const booking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(Number(b.id) || 0);
+  if (!booking) return json(res, 404, { error: 'Booking not found.' });
+  if (booking.status !== 'paid' || !PLANS[booking.plan]) return json(res, 400, { error: 'Only paid bookings have a confirmation to send.' });
+  const student = db.prepare('SELECT * FROM students WHERE id = ?').get(booking.student_id);
+  if (!(await emailStudentConfirmation(student, booking))) return json(res, 502, { error: `The email to ${student.email} could not be sent. Please try again.` });
+  json(res, 200, { ok: true });
 });
 route('POST', '/api/admin/booking-status', async (req, res) => {
   if (!adminOk(req)) return json(res, 401, { error: 'Not signed in' });

@@ -74,7 +74,7 @@ Then switch to live keys and do one real small test.
 In Render, **Settings > Custom Domains**, add your domain and follow the DNS instructions. Then update `BASE_URL` to the new address and update the Stripe webhook address.
 
 ## Day to day
-- `/admin` shows bookings and questions. Change a booking's status there if you refund someone (refunds themselves are made in Stripe).
+- `/admin` shows bookings and questions. Tap **Resend confirmation** on a paid booking to email the student their confirmation again. Change a booking's status there if you refund someone (refunds themselves are made in Stripe).
 - The "Download bookings (CSV)" button gives you a spreadsheet.
 - The database lives in `DATA_DIR`. Back it up now and then by downloading the file `reactors.db` from the disk, or ask a developer to set up automatic backups.
 

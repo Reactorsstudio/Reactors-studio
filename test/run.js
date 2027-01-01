@@ -267,6 +267,20 @@ async function t(name, fn) { await fn(); passed++; console.log('  ok  ' + name);
     assert.equal((await call('GET', '/api/admin/data', null, cardOf(admin.setCookie))).data.taken, 2);
   });
 
+  await t('admin can resend a confirmation to the student only', async () => {
+    const paid = db.prepare("SELECT b.id, s.email FROM bookings b JOIN students s ON s.id = b.student_id WHERE b.status = 'paid' AND b.plan = 'founder'").get();
+    const notPaid = db.prepare("SELECT id FROM bookings WHERE status != 'paid'").get();
+    const url = '/api/admin/resend-confirmation';
+    assert.equal((await call('POST', url, { id: paid.id })).status, 401);
+    const cookie = cardOf((await call('POST', '/api/admin/login', { password: 'correct horse battery staple' })).setCookie);
+    mails.length = 0;
+    assert.equal((await call('POST', url, { id: notPaid.id }, cookie)).status, 400);
+    assert.equal((await call('POST', url, { id: 9999 }, cookie)).status, 404);
+    assert.equal((await call('POST', url, { id: paid.id }, cookie)).status, 200);
+    await wait(150);
+    assert.equal(mails.length, 1); assert.equal(mails[0].to, paid.email); assert.match(mails[0].text, /Founder Fee/);
+  });
+
   await t('founder fee closes at the end of 6 January 2027', async () => {
     const realNow = Date.now;
     const body = { name: 'Gus Late', email: 'gus@example.com', plan: 'founder', agree: true };
